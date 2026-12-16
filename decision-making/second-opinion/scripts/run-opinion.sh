@@ -58,8 +58,11 @@ case "$provider" in
     # sandbox, which in agy 1.5 blocks the network but lets a command write inside the
     # workspace and under /tmp; the checksum comparison below catches such writes.
     # That sandbox cannot read files that a global git config includes, so git runs
-    # with no global config.
-    settings='{"enableTerminalSandbox":true,"permissions":{"deny":["write_file(*)","edit_file(*)","execute_url(*)","mcp(*)"]}}'
+    # with no global config. File reads are allowed everywhere: agy treats some paths
+    # (a worktree's .git file among them) as needing a prompt, and print mode answers
+    # an unanswerable prompt by ending the run with no output. The shell can read
+    # anywhere already, so the rule grants nothing new.
+    settings='{"enableTerminalSandbox":true,"permissions":{"allow":["read_file(*)"],"deny":["write_file(*)","edit_file(*)","execute_url(*)","mcp(*)"]}}'
     effort_args=()
     [ "$effort" != "-" ] && effort_args=(--effort "$effort")
     (cd "$ws" && GIT_CONFIG_GLOBAL=/dev/null ${timeout_cmd[@]+"${timeout_cmd[@]}"} agy -p "$(cat "$prompt")" --model "$model" \

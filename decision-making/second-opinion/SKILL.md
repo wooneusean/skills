@@ -90,6 +90,7 @@ It writes the answer to `<out-dir>/<name>.md`, the transcript to `<name>.log`, t
 - **agy (Gemini)** runs in print mode with the terminal sandbox on and deny rules for file writes, URL fetches and MCP calls.
   - **Model ids:** `agy models` lists them. An id that carries an effort level (`gemini-4-neon-high`) takes `-` as the effort.
   - **Sandbox gaps (agy 1.5):** the sandbox blocks the network but lets shell commands write inside the workspace and under `/tmp`, and read anywhere. The integrity check catches the writes; the tool-call audit in `<name>.usage.txt` lists every path outside the workspace that the run touched.
+  - **Protected paths:** agy asks before reading some paths, such as a git worktree's `.git` file. Print mode cannot ask, so it ends the run with an empty answer and `denied_actions` in the result event. The script allows `read_file(*)` to prevent this; the shell can read those paths regardless.
   - **git:** runs with `GIT_CONFIG_GLOBAL=/dev/null`, because the agy 1.5 sandbox cannot read files that a global git config includes.
   - **Skills:** agy loads skills from `~/.agents/skills` on its own; the audit lists which.
 - **Claude Code** runs `claude -p` in plan mode, with no MCP servers and no saved session. Inside a Claude Code session, a fresh-context subagent given the same prompt file and told it only reads works too.
