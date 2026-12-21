@@ -87,10 +87,12 @@ It writes the answer to `<out-dir>/<name>.md`, the transcript to `<name>.log`, t
 - **Run every model in parallel as background tasks** that the harness tracks, so each completion wakes you. A detached `nohup` gives no completion signal.
 - **Keep `<out-dir>` outside the workspace and outside its parent folder.**
 - **Codex** runs with `-s read-only`, reasoning effort set through `model_reasoning_effort`, and every MCP server from `~/.codex/config.toml` switched off.
-- **agy (Gemini)** runs in print mode with the terminal sandbox on and deny rules for file writes, URL fetches and MCP calls.
+- **agy (Gemini)** runs in print mode with `--sandbox`, deny rules for file writes, URL fetches and MCP calls, and allow rules for file reads and shell commands.
   - **Model ids:** `agy models` lists them. An id that carries an effort level (`gemini-4-neon-high`) takes `-` as the effort.
-  - **Sandbox gaps (agy 1.5):** the sandbox blocks the network but lets shell commands write inside the workspace and under `/tmp`, and read anywhere. The integrity check catches the writes; the tool-call audit in `<name>.usage.txt` lists every path outside the workspace that the run touched.
-  - **Protected paths:** agy asks before reading some paths, such as a git worktree's `.git` file. Print mode cannot ask, so it ends the run with an empty answer and `denied_actions` in the result event. The script allows `read_file(*)` to prevent this; the shell can read those paths regardless.
+  - **Print mode cannot ask for approval.** A tool call that no allow rule covers ends the run: the answer is empty, the result event lists `denied_actions`, and the log reads `no output produced`. A call that a deny rule matches returns an error to the model instead, and the run goes on.
+  - **Shell commands must be allowed (`command(*)`).** agy lists directories and searches files only through the shell; its `read_file` reads one known path. Narrower rules do not work as a read-only allow-list in agy 1.6.1: `command(grep *)` does not match `grep -rn needle .`, so the first unmatched command ends the run, and a deny on `command(*)` overrides every narrower allow.
+  - **Shell commands are not contained.** On Linux with agy 1.6.1, a command reaches the network and writes anywhere the user can, home directory included, with or without `--sandbox` (measured 2026-12-21). The prompt's read-only rule is what keeps the run read-only. The integrity check catches writes inside the workspace; the audit in `<name>.usage.txt` lists every shell tool call the run made and every path outside the workspace it named.
+  - **Protected paths:** agy asks before reading some paths, such as a git worktree's `.git` file, so the script allows `read_file(*)`. The shell can read those paths regardless.
   - **git:** runs with `GIT_CONFIG_GLOBAL=/dev/null`, because the agy 1.5 sandbox cannot read files that a global git config includes.
   - **Skills:** agy loads skills from `~/.agents/skills` on its own; the audit lists which.
 - **Claude Code** runs `claude -p` in plan mode, with no MCP servers and no saved session. Inside a Claude Code session, a fresh-context subagent given the same prompt file and told it only reads works too.
@@ -98,9 +100,9 @@ It writes the answer to `<out-dir>/<name>.md`, the transcript to `<name>.log`, t
 
 ## 5. Check each run before reading it
 
-- **Exit code:** read `<name>.exit` first. A non-zero exit or a missing answer means the run failed; say so instead of reporting a partial answer.
+- **Exit code:** read `<name>.exit` first. A non-zero exit or a missing answer means the run failed; say so instead of reporting a partial answer. agy exits 0 with an empty `<name>.md` when print mode denied a tool call; `<name>.usage.txt` then lists `denied actions`.
 - **Integrity:** `<name>.exit` reports whether any file in the workspace changed. A change means the run broke the read-only rule; report it and judge the answer with that in mind.
-- **Isolation:** the agy audit lists every path outside the workspace that the run touched. An entry naming your notes, the out-dir or another review contaminates that answer.
+- **Isolation:** the agy audit lists every shell tool call the run made and every path outside the workspace it named. A command that reaches the network or writes outside the workspace breaks the read-only rule; report it with the answer. A path naming your notes, the out-dir or another review contaminates that answer.
 - **Setup differences:** record anything that differs between runs: skills a CLI loaded on its own, proxies in front of a provider, different evidence. These belong in the report.
 
 ## 6. Compare and triage

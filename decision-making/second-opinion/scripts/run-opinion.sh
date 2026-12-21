@@ -54,18 +54,20 @@ case "$provider" in
     python3 "$here/codex-usage.py" "$out/$name.log" > "$out/$name.usage.txt" 2>&1
     ;;
   agy)
-    # Tool writes, URL fetches and MCP are denied. Shell commands run in agy's terminal
-    # sandbox, which in agy 1.5 blocks the network but lets a command write inside the
-    # workspace and under /tmp; the checksum comparison below catches such writes.
-    # That sandbox cannot read files that a global git config includes, so git runs
-    # with no global config. File reads are allowed everywhere: agy treats some paths
-    # (a worktree's .git file among them) as needing a prompt, and print mode answers
-    # an unanswerable prompt by ending the run with no output. The shell can read
-    # anywhere already, so the rule grants nothing new.
-    settings='{"enableTerminalSandbox":true,"permissions":{"allow":["read_file(*)"],"deny":["write_file(*)","edit_file(*)","execute_url(*)","mcp(*)"]}}'
+    # Print mode cannot ask for approval: a tool call no allow rule covers ends the run
+    # with no output. Tool writes, URL fetches and MCP are denied, which returns an
+    # error to the model and lets the run go on. File reads are allowed everywhere,
+    # since agy asks before reading some paths (a worktree's .git file among them).
+    # Shell commands are allowed, because agy lists and searches files only through
+    # the shell. They are not contained: on Linux with agy 1.6.1 a command reaches the
+    # network and writes anywhere the user can, with or without --sandbox. The
+    # checksum comparison below catches writes inside the workspace, and the audit
+    # lists every shell tool call. git runs with no global config, because the agy 1.5
+    # sandbox cannot read files that a global git config includes.
+    settings='{"enableTerminalSandbox":true,"permissions":{"allow":["read_file(*)","command(*)"],"deny":["write_file(*)","edit_file(*)","execute_url(*)","mcp(*)"]}}'
     effort_args=()
     [ "$effort" != "-" ] && effort_args=(--effort "$effort")
-    (cd "$ws" && GIT_CONFIG_GLOBAL=/dev/null ${timeout_cmd[@]+"${timeout_cmd[@]}"} agy -p "$(cat "$prompt")" --model "$model" \
+    (cd "$ws" && GIT_CONFIG_GLOBAL=/dev/null ${timeout_cmd[@]+"${timeout_cmd[@]}"} agy -p "$(cat "$prompt")" --sandbox --model "$model" \
       ${effort_args[@]+"${effort_args[@]}"} --settings "$settings" --output-format stream-json --print-timeout 0 \
       </dev/null >"$out/$name.jsonl" 2>"$out/$name.log")
     rc=$?
