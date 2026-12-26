@@ -6,7 +6,7 @@ A curated library of AI skills — reusable prompt templates and instructions fo
 
 | Skill | Category | What it does |
 |---|---|---|
-| [`definitive-docs`](dev-workflow/definitive-docs/SKILL.md) | dev-workflow | Writes and repairs docs, comments, and CLAUDE.md files so they state what is true rather than narrating edits. Ships a scanner that finds candidate hedging and change narration. |
+| [`definitive-docs`](dev-workflow/definitive-docs/SKILL.md) | dev-workflow | Writes and repairs docs, comments and agent instruction files so that they state what holds instead of narrating edits, without losing warnings, evidence, decisions or open questions. Ships a scanner that lists candidate wordings and says what it could not read. |
 | [`docs-knowledge-base`](dev-workflow/docs-knowledge-base/SKILL.md) | dev-workflow | Finds, writes, and restructures docs in a nested markdown knowledge base (area folders, numbered docs, required frontmatter). Ships `build-index.py`, which generates every `INDEX.md` table from frontmatter and checks links, plus starter templates. |
 | [`fresh-eyes-review`](dev-workflow/fresh-eyes-review.md) | dev-workflow | Gives every MR or PR one review from a model that didn't write it: one reviewer tier per MR (standard, or deep for complex or crucial changes), a prompt built on concrete inputs, a read-only run, triage of the findings by how likely they are in real use, and about two rounds. Works with any provider. |
 | [`git-commit`](dev-workflow/git-commit.md) | dev-workflow | Generates a Conventional Commits message from staged changes and creates the commit. |
